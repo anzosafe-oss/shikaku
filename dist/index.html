@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101924">
+<title>Shikaku</title>
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon-180.png" sizes="180x180">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="touch.js?v=0.2.0"></script>
+<script defer src="vendor/supabase-2.86.0.min.js"></script>
+<script defer src="game.js?v=0.2.0"></script>
+<script defer src="cloud.js?v=0.2.0"></script>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101924;
+  --panel: #172433;
+  --line: #33475b;
+  --muted: #b1c2d1;
+  --text: #f2f5f7;
+  --accent: #ffce82;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: radial-gradient(ellipse at 50% 0, #23394e, var(--bg) 580px); color: var(--text); }
+button { font: inherit; color: inherit; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.board:focus { outline: none; }
+[hidden] { display: none !important; }
+.shell { width: min(100% - 28px, 950px); margin: auto; padding: max(18px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom)); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark { display: grid; width: 35px; height: 35px; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1.65fr; gap: 3px; transform: rotate(-8deg); }
+.mark i { border: 1.5px solid var(--accent); border-radius: 2px; }
+.mark i:first-child { grid-row: span 2; background: var(--accent); }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(24px, 4vw, 36px); letter-spacing: -.045em; line-height: 1; }
+.version { color: var(--muted); font: 13px ui-monospace, monospace; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 22px; margin-top: 20px; align-items: start; }
+.play, .sidebar { background: var(--panel); border: 1px solid var(--line); border-radius: 19px; }
+.play { grid-column: 1; grid-row: 1; padding: clamp(12px, 3vw, 22px); }
+.sidebar { grid-column: 2; grid-row: 1; padding: 18px; }
+.level-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; margin-bottom: 12px; }
+h2 { font-size: clamp(20px, 3vw, 27px); letter-spacing: -.03em; overflow-wrap: anywhere; }
+.level-meta { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.progress { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; padding-top: 3px; }
+.progress small { display: block; color: var(--muted); font-size: 12px; }
+.board {
+  --side: min(100%, 410px);
+  width: var(--side);
+  aspect-ratio: var(--cols) / var(--rows);
+  margin-inline: auto;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  border: 1px solid #618099;
+  border-radius: 6px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background: #182b3b;
+  cursor: crosshair;
+}
+.board[data-size="4"] { --side: min(100%, 290px); }
+.board[data-size="6"] { --side: min(100%, 340px); }
+.cell { min-width: 0; min-height: 0; position: relative; border-inline-end: 1px solid #344d62; border-block-end: 1px solid #344d62; display: grid; place-items: center; pointer-events: none; }
+.number { position: relative; z-index: 3; color: #fff5dd; font: 700 clamp(13px, 4vw, 20px) ui-monospace, monospace; }
+.cell.cursor::after { content: ''; position: absolute; inset: 2px; border: 2px dashed #fff; z-index: 5; }
+.piece { position: absolute; inset: auto; pointer-events: none; z-index: 1; border-radius: 4px; border: 2px solid var(--edge); background: var(--fill); }
+.piece.preview { z-index: 2; --edge: #ffdb9a; --fill: #f9bb5260; }
+.piece.invalid { --edge: #ff988c; --fill: #ff797947; border-style: dashed; }
+.board.solved .number { opacity: 0; }
+.board.solved .cell.cursor::after { display: none; }
+.board.celebrate .piece { animation: lift-wave 360ms ease-in-out var(--lift-delay); }
+.board.celebrate .number { animation: fade-number 340ms ease-out backwards; }
+@keyframes lift-wave {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: inset 0 0 0 transparent;
+  }
+  45% {
+    transform: translateY(-2px);
+    box-shadow: inset 0 2px 0 #ffffff38;
+  }
+}
+@keyframes fade-number { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .board.celebrate .piece, .board.celebrate .number { animation: none; }
+}
+.tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 11px; }
+.control, .next { background: #22354a; border: 1px solid #42607a; border-radius: 10px; padding: 6px; font-size: 14px; }
+.control:hover, .level:hover { background: #29445a; }
+.control[aria-pressed="true"], .level[aria-current="true"] { border-color: var(--accent); color: var(--accent); }
+.control:disabled { opacity: .43; cursor: default; }
+.message { min-height: 2.6em; padding-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.message.error { color: #ffa397; }
+.complete { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 10px; border-radius: 10px; background: #183b38; color: #baf7da; }
+.next { color: #202327; background: var(--accent); border-color: var(--accent); padding-inline: 12px; font-weight: 700; }
+.levels { display: grid; gap: 8px; margin-top: 12px; }
+.level { border: 1px solid #3b5770; background: #1b2c3d; border-radius: 10px; text-align: left; padding: 8px 10px; font-size: 15px; }
+.level span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.guide { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); }
+.guide summary { cursor: pointer; color: var(--text); padding-block: 4px; }
+.guide p { margin-top: 8px; line-height: 1.5; font-size: 14px; }
+@media (max-width: 660px) {
+  .shell { width: min(100% - 20px, 500px); }
+  .layout { grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  .sidebar { grid-column: 1; grid-row: 1; padding: 10px; }
+  .play { grid-row: 2; }
+  .sidebar h2 { display: none; }
+  .levels { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; gap: 5px; }
+  .level { font-size: 13px; padding: 5px 6px; line-height: 1.2; }
+  .level span { font-size: 12px; }
+  .guide { margin-top: 6px; padding-top: 4px; font-size: 14px; }
+}
+
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+html { background: var(--bg); }
+body { position: fixed; inset: 0; min-height: 0; }
+button, dialog, input, summary { touch-action: manipulation; }
+.shell {
+  height: 100%; height: 100dvh;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: max(8px, env(safe-area-inset-top)) 0 max(6px, env(safe-area-inset-bottom));
+}
+header { position: relative; isolation: isolate; background: transparent; padding-bottom: 6px; min-height: 50px; }
+.layout { overflow: auto; overscroll-behavior: contain; margin-top: 0; padding-block: 10px; scrollbar-width: thin; }
+.tools { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+footer { border-top: 1px solid var(--line); padding-top: 6px; }
+.footer-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-top: 4px; color: var(--muted); font-size: 11px; }
+#cloud-status { min-width: 0; }
+.dialog { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; width: min(390px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 18px; }
+.dialog::backdrop { background: #0a1626bc; }
+.dialog form, .account-actions { display: grid; gap: 8px; }
+.dialog label { display: grid; gap: 4px; }
+.dialog input { width: 100%; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); color: var(--text); background: var(--bg); padding: 8px; font: inherit; font-size: 16px; }
+.dialog p { margin-block: 10px; }
+#auth-message { color: var(--muted); }
+#account { padding-inline: 12px; }
+@media (max-width: 660px) {
+  .shell { width: min(500px, calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)))); }
+  .layout { padding-block: 7px; gap: 7px; }
+  .sidebar { padding: 7px; }
+  .play { padding: 9px; }
+  .level-head { margin-bottom: 7px; }
+  .board { --side: min(100%, 410px, max(180px, calc((100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--cols) / var(--rows)))); }
+  .board[data-size="4"] { --side: min(100%, 290px, max(180px, calc(100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }
+  .board[data-size="6"] { --side: min(100%, 340px, max(180px, calc(100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }
+  .guide { margin-top: 4px; }
+  .message { min-height: 2em; padding-top: 5px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="mark" aria-hidden="true"><i></i><i></i><i></i></div><h1>Shikaku</h1></div>
+    <button class="control" id="account" type="button" disabled>Conectare</button>
+  </header>
+  <main class="layout">
+    <aside class="sidebar" aria-labelledby="levels-title">
+      <h2 id="levels-title">Alege tabla</h2>
+      <nav class="levels" id="levels" aria-label="Niveluri"></nav>
+      <details class="guide">
+        <summary>Cum se joacă</summary>
+        <p>Acoperă tabla cu dreptunghiuri. Fiecare conține un singur număr, egal cu aria lui. De exemplu, pentru 6 poți trasa 2 × 3. Dreptunghiurile nu se pot suprapune.</p>
+        <p>Trage între două colțuri sau atinge-le pe rând. Cu tastatura, mută cursorul cu săgețile și confirmă fiecare colț cu Enter. Pentru a șterge o formă, atinge sau apasă de două ori pe ea. Cu tastatura, folosește Delete.</p>
+      </details>
+    </aside>
+    <section class="play" aria-labelledby="level-title">
+      <div class="level-head">
+        <div><h2 id="level-title"></h2><p class="level-meta" id="level-meta"></p></div>
+        <p class="progress"><strong id="counter"></strong><small>căsuțe acoperite</small></p>
+      </div>
+      <div class="board" id="board" tabindex="0" role="group" aria-describedby="message"></div>
+      <p class="message" id="message" role="status" aria-live="polite"></p>
+      <div class="complete" id="complete" hidden>
+        <strong id="complete-text"></strong>
+        <button class="next" id="next" type="button">Următorul nivel</button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="tools">
+      <button class="control" id="undo" type="button">Anulează</button>
+      <button class="control" id="restart" type="button">Reîncepe</button>
+    </div>
+    <div class="footer-meta">
+      <span id="cloud-status">Salvare pe acest dispozitiv</span><span class="version">v0.2.0</span>
+    </div>
+  </footer>
+</div>
+<dialog class="dialog" id="account-dialog" aria-labelledby="account-title">
+  <h2 id="account-title">Cont Shikaku</h2>
+  <p id="account-label">Conectează-te pentru a continua jocul pe alt dispozitiv.</p>
+  <form id="auth-form">
+    <label>Email <input id="auth-email" type="email" autocomplete="username" required></label>
+    <label>Parolă <input id="auth-password" type="password" autocomplete="current-password" required></label>
+    <button class="next" id="sign-in" type="submit">Conectare</button>
+  </form>
+  <p id="auth-message" role="status"></p>
+  <div class="account-actions">
+    <button class="control" id="cloud-reload" type="button" hidden>Încarcă salvarea din cont</button>
+    <button class="control" id="sign-out" type="button" hidden>Deconectare</button>
+    <button class="control" id="account-close" type="button">Închide</button>
+  </div>
+</dialog>
+</body>
+</html>
