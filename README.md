@@ -1,4 +1,4 @@
-# Shikaku v0.2.0
+# Shikaku v0.3.0
 
 Joc static pentru GitHub Pages. Pentru test local, servește folderul `dist` prin HTTP, de exemplu `python3 -m http.server 8000 --directory dist`.
 

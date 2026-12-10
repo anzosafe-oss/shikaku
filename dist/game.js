@@ -1,8 +1,15 @@
 'use strict';
-const levels = [{"rows":4,"cols":4,"name":"Primii pași","grade":"Tutorial","clues":[[0,2,3],[1,0,3],[1,1,3],[1,3,2],[3,0,3],[3,3,2]]},{"rows":6,"cols":6,"name":"Colțuri și margini","grade":"3/10","clues":[[0,0,12],[2,0,2],[2,2,2],[2,4,2],[3,2,10],[3,5,3],[5,1,2],[5,4,3]]},{"rows":12,"cols":10,"name":"Linii lungi","grade":"6–7/10","clues":[[0,0,2],[0,4,3],[0,5,3],[0,9,11],[1,4,5],[1,5,3],[1,8,2],[2,0,3],[2,7,2],[2,8,2],[3,0,2],[3,4,6],[4,6,3],[4,8,3],[5,0,2],[5,4,9],[6,1,8],[6,6,2],[6,7,3],[7,0,2],[7,2,4],[7,7,3],[8,3,12],[10,4,3],[10,8,3],[11,2,12],[11,8,6],[11,9,1]]}];
 const byId = id => document.getElementById(id);
 const board = byId('board');
 const menu = byId('levels');
+const picker = byId('level-dialog');
+const difficultyMenu = byId('level-difficulty');
+const levelPicker = byId('open-levels');
+const catalogVersion = 2;
+const legacyOrder = levels.reduce((order, puzzle, index) => {
+  if (Number.isInteger(puzzle.legacy)) order[puzzle.legacy] = index;
+  return order;
+}, []);
 const message = byId('message');
 const undoButton = byId('undo');
 const restartButton = byId('restart');
@@ -13,9 +20,9 @@ const palette = [
   ['#76dfd4','#24665f'], ['#ffcc7c','#785320'], ['#b2bfff','#404c86'],
   ['#ff9bb5','#804358'], ['#9de298','#37633e'], ['#88d0ff','#285c7e']
 ];
-const navLabels = ['Tutorial', 'Ușor', '6–7/10'];
 let levelIndex = 0;
 let placedByLevel = levels.map(() => []);
+let solvedLevels = new Set();
 let history = [];
 let cells = [];
 let cursor = [0, 0];
@@ -59,26 +66,43 @@ function check(rect, puzzle, placed) {
   return '';
 }
 
+function decodeRect(value) {
+  if (!Number.isInteger(value) || value < 0 || value > 0xffff) return null;
+  return [12, 8, 4, 0].map(shift => (value >> shift) & 15);
+}
+
 function restore(saved) {
   if (!saved || typeof saved !== 'object') return;
-  if (Number.isInteger(saved.index) && levels[saved.index]) levelIndex = saved.index;
+  const legacy = saved.catalog === undefined;
+  if (!legacy && saved.catalog !== catalogVersion) return;
+  const index = legacy ? legacyOrder[saved.index] : saved.index;
+  if (Number.isInteger(index) && levels[index]) levelIndex = index;
+  if (!legacy && Array.isArray(saved.solved)) {
+    solvedLevels = new Set(saved.solved.filter(i => Number.isInteger(i) && levels[i]));
+  }
   if (!Array.isArray(saved.placed)) return;
   placedByLevel = levels.map((puzzle, i) => {
     const valid = [];
-    const list = saved.placed[i];
+    const list = saved.placed[legacy ? puzzle.legacy : i];
     if (!Array.isArray(list)) return valid;
-    for (const rect of list) {
+    for (const piece of list) {
+      const rect = legacy ? piece : decodeRect(piece);
       if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(Number.isInteger)) continue;
       const [r, c, r2, c2] = rect;
       if (r < 0 || c < 0 || r2 < r || c2 < c || r2 >= puzzle.rows || c2 >= puzzle.cols) continue;
       if (!check(rect, puzzle, valid)) valid.push(rect);
+    }
+    if (valid.reduce((area, rect) => area + currentArea(rect), 0) === puzzle.rows * puzzle.cols) {
+      solvedLevels.add(i);
     }
     return valid;
   });
 }
 
 function checkpoint() {
-  return {index: levelIndex, placed: placedByLevel};
+  // Four coordinates fit in a 16-bit value. Even a full campaign stays within the cloud limit.
+  const placed = placedByLevel.map(pieces => pieces.map(rect => rect.reduce((value, coordinate) => (value << 4) | coordinate, 0)));
+  return {catalog: catalogVersion, index: levelIndex, placed, solved: [...solvedLevels]};
 }
 
 function storageKey(account) {
@@ -149,7 +173,8 @@ function draw(celebrate = false) {
   board.classList.toggle('celebrate', done && celebrate);
   byId('counter').textContent = area + ' / ' + total;
   complete.hidden = !done;
-  byId('complete-text').textContent = levelIndex === levels.length - 1 ? 'Ai rezolvat această tablă!' : 'Nivel rezolvat!';
+  byId('complete-text').textContent = solvedLevels.size === levels.length ? 'Ai rezolvat toate cele 100 de niveluri!' : 'Nivel rezolvat!';
+  byId('level-count').textContent = solvedLevels.size + ' / ' + levels.length + ' rezolvate';
   nextButton.hidden = levelIndex === levels.length - 1;
   undoButton.disabled = history.length === 0;
   restartButton.disabled = pieces().length === 0 && !anchor;
@@ -184,9 +209,10 @@ function selectLevel(index, save = true) {
     return cell;
   });
   board.append(...cells);
-  byId('level-title').textContent = puzzle.name;
-  byId('level-meta').textContent = puzzle.cols + ' × ' + puzzle.rows + ' · ' + puzzle.grade;
-  Array.from(menu.children).forEach((button, i) => button.setAttribute('aria-current', String(i === index)));
+  byId('level-title').textContent = 'Nivelul ' + (index + 1);
+  byId('level-meta').textContent = puzzle.cols + ' × ' + puzzle.rows + ' · Dificultate ' + puzzle.difficulty + '/10';
+  levelPicker.textContent = 'Niveluri';
+  levelPicker.setAttribute('aria-label', 'Alege nivelul. Nivel curent: ' + (index + 1));
   const done = draw();
   tell(done ? 'Poți reîncepe tabla oricând.' : 'Trage pe tablă sau atinge două colțuri.');
   if (save) persist();
@@ -225,6 +251,9 @@ function commit(rect) {
   }
   history.push(pieces());
   placedByLevel[levelIndex] = [...pieces(), rect];
+  if (pieces().reduce((area, piece) => area + currentArea(piece), 0) === level().rows * level().cols) {
+    solvedLevels.add(levelIndex);
+  }
   const done = draw(true);
   tell(done ? 'Toate căsuțele sunt acoperite.' : 'Dreptunghi adăugat.');
   persist();
@@ -393,24 +422,52 @@ restartButton.addEventListener('click', () => {
 nextButton.addEventListener('click', () => {
   if (levelIndex + 1 >= levels.length) return;
   selectLevel(levelIndex + 1);
-  menu.children[levelIndex].focus();
+  board.focus({preventScroll: true});
 });
 
-levels.forEach((puzzle, i) => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'level';
-  button.textContent = navLabels[i];
-  const size = document.createElement('span');
-  size.textContent = puzzle.cols + ' × ' + puzzle.rows;
-  button.append(size);
-  button.addEventListener('click', () => { if (!locked) selectLevel(i); });
-  menu.append(button);
+function renderLevelPicker() {
+  const difficulty = Number(difficultyMenu.value);
+  menu.replaceChildren();
+  levels.forEach((puzzle, i) => {
+    if (puzzle.difficulty !== difficulty) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'level';
+    button.textContent = 'Nivelul ' + (i + 1);
+    if (i === levelIndex) button.setAttribute('aria-current', 'true');
+    const size = document.createElement('span');
+    size.textContent = puzzle.cols + ' × ' + puzzle.rows + (solvedLevels.has(i) ? ' · Rezolvat' : '');
+    button.append(size);
+    button.addEventListener('click', () => {
+      if (locked) return;
+      selectLevel(i);
+      picker.close();
+    });
+    menu.append(button);
+  });
+}
+
+for (const difficulty of new Set(levels.map(puzzle => puzzle.difficulty))) {
+  const count = levels.filter(puzzle => puzzle.difficulty === difficulty).length;
+  const option = document.createElement('option');
+  option.value = difficulty;
+  option.textContent = difficulty + '/10 · ' + count + ' niveluri';
+  difficultyMenu.append(option);
+}
+
+levelPicker.addEventListener('click', () => {
+  difficultyMenu.value = level().difficulty;
+  renderLevelPicker();
+  picker.showModal();
 });
+difficultyMenu.addEventListener('change', renderLevelPicker);
+byId('close-levels').addEventListener('click', () => picker.close());
+
 function openState(account, saved) {
   owner = account;
   levelIndex = 0;
   placedByLevel = levels.map(() => []);
+  solvedLevels = new Set();
   restore(saved);
   selectLevel(levelIndex, false);
 }
@@ -423,6 +480,7 @@ window.Shikaku = {
   lock(value) {
     locked = value;
     if (value) {
+      if (picker.open) picker.close();
       clearGesture();
       draw();
     }

@@ -1,7 +1,7 @@
-const cacheName = 'shikaku-app-v0.2.0';
+const cacheName = 'shikaku-app-v0.3.0';
 const appFiles = [
   './', './index.html', './manifest.webmanifest',
-  './game.js?v=0.2.0', './cloud.js?v=0.2.0', './touch.js?v=0.2.0',
+  './levels.js?v=0.3.0', './game.js?v=0.3.0', './cloud.js?v=0.3.0', './touch.js?v=0.3.0',
   './vendor/supabase-2.86.0.min.js',
   './assets/favicon.ico', './assets/favicon-32.png', './assets/apple-touch-icon-180.png',
   './assets/pwa-icon-192.png', './assets/pwa-icon-512.png', './assets/pwa-maskable-512.png'

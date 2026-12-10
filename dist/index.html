@@ -9,10 +9,11 @@
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon-180.png" sizes="180x180">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="touch.js?v=0.2.0"></script>
+<script src="touch.js?v=0.3.0"></script>
 <script defer src="vendor/supabase-2.86.0.min.js"></script>
-<script defer src="game.js?v=0.2.0"></script>
-<script defer src="cloud.js?v=0.2.0"></script>
+<script defer src="levels.js?v=0.3.0"></script>
+<script defer src="game.js?v=0.3.0"></script>
+<script defer src="cloud.js?v=0.3.0"></script>
 <style>
 :root {
   color-scheme: dark;
@@ -155,6 +156,20 @@ footer { border-top: 1px solid var(--line); padding-top: 6px; }
   .guide { margin-top: 4px; }
   .message { min-height: 2em; padding-top: 5px; font-size: 13px; }
 }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.level-picker-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.level-picker-bar .control { padding-inline: 12px; }
+#level-count { color: var(--muted); font-size: 13px; }
+#level-dialog { width: min(460px, calc(100% - 24px)); }
+#level-dialog .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 12px; }
+.level-filter { display: grid; gap: 4px; margin-block: 12px; }
+.level-filter select { min-height: 44px; padding: 8px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.close-levels { width: 100%; }
+@media (max-width: 660px) {
+  .number { font-size: clamp(12px, 3.2vw, 16px); }
+  .board[data-size="4"] .number, .board[data-size="6"] .number { font-size: clamp(13px, 4vw, 20px); }
+}
 </style>
 </head>
 <body>
@@ -165,8 +180,11 @@ footer { border-top: 1px solid var(--line); padding-top: 6px; }
   </header>
   <main class="layout">
     <aside class="sidebar" aria-labelledby="levels-title">
-      <h2 id="levels-title">Alege tabla</h2>
-      <nav class="levels" id="levels" aria-label="Niveluri"></nav>
+      <div class="level-picker-bar">
+        <h2 id="levels-title" class="visually-hidden">Niveluri</h2>
+        <button class="control" id="open-levels" type="button" aria-haspopup="dialog">Niveluri</button>
+        <span id="level-count"></span>
+      </div>
       <details class="guide">
         <summary>Cum se joacă</summary>
         <p>Acoperă tabla cu dreptunghiuri. Fiecare conține un singur număr, egal cu aria lui. De exemplu, pentru 6 poți trasa 2 × 3. Dreptunghiurile nu se pot suprapune.</p>
@@ -192,10 +210,19 @@ footer { border-top: 1px solid var(--line); padding-top: 6px; }
       <button class="control" id="restart" type="button">Reîncepe</button>
     </div>
     <div class="footer-meta">
-      <span id="cloud-status">Salvare pe acest dispozitiv</span><span class="version">v0.2.0</span>
+      <span id="cloud-status">Salvare pe acest dispozitiv</span><span class="version">v0.3.0</span>
     </div>
   </footer>
 </div>
+<dialog class="dialog" id="level-dialog" aria-labelledby="level-picker-title">
+  <h2 id="level-picker-title">Alege nivelul</h2>
+  <div class="level-filter">
+    <label for="level-difficulty">Dificultate</label>
+    <select id="level-difficulty"></select>
+  </div>
+  <nav class="levels" id="levels" aria-label="Niveluri"></nav>
+  <button class="control close-levels" id="close-levels" type="button">Închide</button>
+</dialog>
 <dialog class="dialog" id="account-dialog" aria-labelledby="account-title">
   <h2 id="account-title">Cont Shikaku</h2>
   <p id="account-label">Conectează-te pentru a continua jocul pe alt dispozitiv.</p>
