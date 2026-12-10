@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify the puzzle catalogue
         run: python3 tools/build_levels.py --verify
+      - name: Verify the refresh controls
+        run: node tests/refresh.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

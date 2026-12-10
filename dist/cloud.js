@@ -148,6 +148,14 @@
   }
 
   window.ShikakuCloud = {
+    refreshProgress() {
+      if (!opening && account?.pending && !account.saving) void flush();
+    },
+    prepareUpdate(state) {
+      if (opening || !account?.ready || account.saving) return false;
+      account.state = state;
+      return cache(account);
+    },
     save(state) {
       if (!account?.ready) return;
       account.state = JSON.parse(JSON.stringify(state));

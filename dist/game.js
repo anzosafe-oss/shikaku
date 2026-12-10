@@ -477,6 +477,18 @@ window.Shikaku = {
   checkpoint,
   readLocal,
   storageKey,
+  prepareUpdate() {
+    if (locked || pointer || anchor) return false;
+    const snapshot = checkpoint();
+    if (owner !== 'guest') return window.ShikakuCloud?.prepareUpdate(snapshot) ?? false;
+    try {
+      const serialized = JSON.stringify(snapshot);
+      localStorage.setItem(saveKey, serialized);
+      return localStorage.getItem(saveKey) === serialized;
+    } catch {
+      return false;
+    }
+  },
   lock(value) {
     locked = value;
     if (value) {
@@ -491,7 +503,7 @@ window.Shikaku = {
 openState('guest', readLocal('guest'));
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {
+  navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).catch(() => {
     // HTTP previews can play without a service worker.
   });
 }
