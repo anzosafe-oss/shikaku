@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101924">
-<meta name="app-version" content="0.3.1">
+<meta name="app-version" content="0.3.2">
 <title>Shikaku</title>
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon-180.png" sizes="180x180">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="touch.js?v=0.3.1"></script>
+<script src="touch.js?v=0.3.2"></script>
 <script defer src="vendor/supabase-2.86.0.min.js"></script>
-<script defer src="levels.js?v=0.3.1"></script>
-<script defer src="game.js?v=0.3.1"></script>
-<script defer src="cloud.js?v=0.3.1"></script>
-<script defer src="refresh.js?v=0.3.1"></script>
+<script defer src="levels.js?v=0.3.2"></script>
+<script defer src="game.js?v=0.3.2"></script>
+<script defer src="cloud.js?v=0.3.2"></script>
+<script defer src="refresh.js?v=0.3.2"></script>
 <style>
 :root {
   color-scheme: dark;
@@ -96,19 +96,18 @@ h2 { font-size: clamp(20px, 3vw, 27px); letter-spacing: -.03em; overflow-wrap: a
 @media (prefers-reduced-motion: reduce) {
   .board.celebrate .piece, .board.celebrate .number { animation: none; }
 }
-.tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 11px; }
+.tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .control, .next { background: #22354a; border: 1px solid #42607a; border-radius: 10px; padding: 6px; font-size: 14px; }
 .control:hover, .level:hover { background: #29445a; }
 .control[aria-pressed="true"], .level[aria-current="true"] { border-color: var(--accent); color: var(--accent); }
 .control:disabled { opacity: .43; cursor: default; }
 .message { min-height: 2.6em; padding-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.4; }
 .message.error { color: #ffa397; }
-.complete { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 10px; border-radius: 10px; background: #183b38; color: #baf7da; }
 .next { color: #202327; background: var(--accent); border-color: var(--accent); padding-inline: 12px; font-weight: 700; }
 .levels { display: grid; gap: 8px; margin-top: 12px; }
 .level { border: 1px solid #3b5770; background: #1b2c3d; border-radius: 10px; text-align: left; padding: 8px 10px; font-size: 15px; }
 .level span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
-.guide { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); }
+.guide { color: var(--muted); }
 .guide summary { cursor: pointer; color: var(--text); padding-block: 4px; }
 .guide p { margin-top: 8px; line-height: 1.5; font-size: 14px; }
 @media (max-width: 660px) {
@@ -116,11 +115,10 @@ h2 { font-size: clamp(20px, 3vw, 27px); letter-spacing: -.03em; overflow-wrap: a
   .layout { grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
   .sidebar { grid-column: 1; grid-row: 1; padding: 10px; }
   .play { grid-row: 2; }
-  .sidebar h2 { display: none; }
   .levels { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; gap: 5px; }
   .level { font-size: 13px; padding: 5px 6px; line-height: 1.2; }
   .level span { font-size: 12px; }
-  .guide { margin-top: 6px; padding-top: 4px; font-size: 14px; }
+  .guide { font-size: 14px; }
 }
 
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
@@ -134,7 +132,6 @@ button, dialog, input, summary { touch-action: manipulation; }
 }
 header { position: relative; isolation: isolate; background: transparent; padding-bottom: 6px; min-height: 50px; }
 .layout { overflow: auto; overscroll-behavior: contain; margin-top: 0; padding-block: 10px; scrollbar-width: thin; }
-.tools { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
 footer { border-top: 1px solid var(--line); padding-top: 6px; }
 .footer-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-top: 4px; color: var(--muted); font-size: 11px; }
 #cloud-status { min-width: 0; }
@@ -155,14 +152,15 @@ footer { border-top: 1px solid var(--line); padding-top: 6px; }
   .board { --side: min(100%, 410px, max(180px, calc((100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--cols) / var(--rows)))); }
   .board[data-size="4"] { --side: min(100%, 290px, max(180px, calc(100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }
   .board[data-size="6"] { --side: min(100%, 340px, max(180px, calc(100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }
-  .guide { margin-top: 4px; }
   .message { min-height: 2em; padding-top: 5px; font-size: 13px; }
 }
 
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.level-picker-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.level-picker-bar .control { padding-inline: 12px; }
-#level-count { color: var(--muted); font-size: 13px; }
+#level-count { display: block; color: var(--muted); font-size: 11px; }
+.complete-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.complete-heading h2 { color: var(--accent); }
+.complete-close { min-width: 44px; margin: -5px -5px -5px 0; font-size: 22px; line-height: 1; }
+.complete-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px; margin-top: 16px; }
+#review-complete { min-height: 0; margin-top: 7px; padding: 5px 8px; font-size: 12px; }
 #level-dialog { width: min(460px, calc(100% - 24px)); }
 #level-dialog .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 12px; }
 .level-filter { display: grid; gap: 4px; margin-block: 12px; }
@@ -189,42 +187,48 @@ footer { border-top: 1px solid var(--line); padding-top: 6px; }
     <button class="control" id="account" type="button" disabled>Conectare</button>
   </header>
   <main class="layout">
-    <aside class="sidebar" aria-labelledby="levels-title">
-      <div class="level-picker-bar">
-        <h2 id="levels-title" class="visually-hidden">Niveluri</h2>
-        <button class="control" id="open-levels" type="button" aria-haspopup="dialog">Niveluri</button>
-        <span id="level-count"></span>
-      </div>
+    <aside class="sidebar" aria-labelledby="guide-title">
       <details class="guide">
-        <summary>Cum se joacă</summary>
+        <summary id="guide-title">Cum se joacă</summary>
         <p>Acoperă tabla cu dreptunghiuri. Fiecare conține un singur număr, egal cu aria lui. De exemplu, pentru 6 poți trasa 2 × 3. Dreptunghiurile nu se pot suprapune.</p>
-        <p>Trage între două colțuri sau atinge-le pe rând. Cu tastatura, mută cursorul cu săgețile și confirmă fiecare colț cu Enter. Pentru a șterge o formă, atinge sau apasă de două ori pe ea. Cu tastatura, folosește Delete.</p>
+        <p>Trage între două colțuri sau atinge-le pe rând. Cu tastatura, mută cursorul cu săgețile și confirmă fiecare colț cu Enter. Pentru a șterge o formă, atinge sau apasă de două ori pe ea. Cu tastatura, folosește Delete pentru ștergere și Ctrl+Z (⌘Z pe Mac) pentru anulare.</p>
       </details>
     </aside>
     <section class="play" aria-labelledby="level-title">
       <div class="level-head">
         <div><h2 id="level-title"></h2><p class="level-meta" id="level-meta"></p></div>
-        <p class="progress"><strong id="counter"></strong><small>căsuțe acoperite</small></p>
+        <div class="progress">
+          <strong id="counter"></strong><small>căsuțe acoperite</small>
+          <button class="control" id="review-complete" type="button" aria-haspopup="dialog" hidden>Rezultat</button>
+        </div>
       </div>
       <div class="board" id="board" tabindex="0" role="group" aria-describedby="message"></div>
       <p class="message" id="message" role="status" aria-live="polite"></p>
-      <div class="complete" id="complete" hidden>
-        <strong id="complete-text"></strong>
-        <button class="next" id="next" type="button">Următorul nivel</button>
-      </div>
     </section>
   </main>
   <footer>
     <div class="tools">
-      <button class="control" id="undo" type="button">Anulează</button>
-      <button class="control" id="restart" type="button">Reîncepe</button>
+      <button class="control" id="open-levels" type="button" aria-haspopup="dialog" aria-describedby="level-count">
+        Niveluri <span id="level-count"></span>
+      </button>
       <button class="control" id="refresh" type="button">Actualizează</button>
     </div>
     <div class="footer-meta">
-      <span id="cloud-status">Salvare pe acest dispozitiv</span><span class="version">v0.3.1</span>
+      <span id="cloud-status">Salvare pe acest dispozitiv</span><span class="version">v0.3.2</span>
     </div>
   </footer>
 </div>
+<dialog class="dialog" id="complete" aria-labelledby="complete-text" aria-describedby="complete-level">
+  <div class="complete-heading">
+    <h2 id="complete-text">Nivel rezolvat</h2>
+    <button class="control complete-close" id="close-complete" type="button" aria-label="Închide rezultatul">×</button>
+  </div>
+  <p id="complete-level"></p>
+  <div class="complete-actions">
+    <button class="control" id="restart" type="button">Reîncepe</button>
+    <button class="next" id="next" type="button" autofocus>Nivelul următor</button>
+  </div>
+</dialog>
 <dialog class="dialog" id="level-dialog" aria-labelledby="level-picker-title">
   <h2 id="level-picker-title">Alege nivelul</h2>
   <div class="level-filter">

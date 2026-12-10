@@ -11,10 +11,11 @@ const legacyOrder = levels.reduce((order, puzzle, index) => {
   return order;
 }, []);
 const message = byId('message');
-const undoButton = byId('undo');
 const restartButton = byId('restart');
 const nextButton = byId('next');
 const complete = byId('complete');
+const reviewComplete = byId('review-complete');
+const layout = document.querySelector('.layout');
 const saveKey = 'shikaku-draft-v1';
 const palette = [
   ['#76dfd4','#24665f'], ['#ffcc7c','#785320'], ['#b2bfff','#404c86'],
@@ -172,17 +173,14 @@ function draw(celebrate = false) {
   board.classList.toggle('solved', done);
   board.classList.toggle('celebrate', done && celebrate);
   byId('counter').textContent = area + ' / ' + total;
-  complete.hidden = !done;
-  byId('complete-text').textContent = solvedLevels.size === levels.length ? 'Ai rezolvat toate cele 100 de niveluri!' : 'Nivel rezolvat!';
+  reviewComplete.hidden = !done;
   byId('level-count').textContent = solvedLevels.size + ' / ' + levels.length + ' rezolvate';
-  nextButton.hidden = levelIndex === levels.length - 1;
-  undoButton.disabled = history.length === 0;
-  restartButton.disabled = pieces().length === 0 && !anchor;
   updateCursor();
   return done;
 }
 
 function selectLevel(index, save = true) {
+  if (complete.open) complete.close();
   clearGesture();
   levelIndex = index;
   history = [];
@@ -211,10 +209,9 @@ function selectLevel(index, save = true) {
   board.append(...cells);
   byId('level-title').textContent = 'Nivelul ' + (index + 1);
   byId('level-meta').textContent = puzzle.cols + ' × ' + puzzle.rows + ' · Dificultate ' + puzzle.difficulty + '/10';
-  levelPicker.textContent = 'Niveluri';
   levelPicker.setAttribute('aria-label', 'Alege nivelul. Nivel curent: ' + (index + 1));
   const done = draw();
-  tell(done ? 'Poți reîncepe tabla oricând.' : 'Trage pe tablă sau atinge două colțuri.');
+  tell(done ? 'Poți redeschide rezultatul din dreptul tablei.' : 'Trage pe tablă sau atinge două colțuri.');
   if (save) persist();
 }
 
@@ -257,6 +254,7 @@ function commit(rect) {
   const done = draw(true);
   tell(done ? 'Toate căsuțele sunt acoperite.' : 'Dreptunghi adăugat.');
   persist();
+  if (done) showCompletion();
 }
 
 function removeAt([r,c]) {
@@ -278,7 +276,6 @@ function usePoint(point) {
   } else {
     anchor = point;
     showPreview(point, point);
-    restartButton.disabled = false;
     tell('Alege colțul opus.');
   }
 }
@@ -369,7 +366,10 @@ board.addEventListener('keydown', event => {
   lastShapeTap = null;
   const arrows = {ArrowUp: [-1,0], ArrowDown: [1,0], ArrowLeft: [0,-1], ArrowRight: [0,1]};
   const delta = arrows[event.key];
-  if (delta) {
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
+    event.preventDefault();
+    undo();
+  } else if (delta) {
     event.preventDefault();
     keyboard = true;
     const puzzle = level();
@@ -401,27 +401,49 @@ board.addEventListener('keydown', event => {
   }
 });
 
-undoButton.addEventListener('click', () => {
+function undo() {
   if (!history.length) return;
   clearGesture();
   placedByLevel[levelIndex] = history.pop();
   draw();
   tell('Ultima modificare a fost anulată.');
   persist();
-});
+}
+
+function showCompletion() {
+  if (locked || complete.open || reviewComplete.hidden) return;
+  byId('complete-text').textContent = solvedLevels.size === levels.length
+    ? 'Ai rezolvat toate cele ' + levels.length + ' de niveluri!'
+    : 'Nivel rezolvat';
+  byId('complete-level').textContent = byId('level-title').textContent + ' · Dificultate ' + level().difficulty + '/10';
+  nextButton.textContent = levelIndex + 1 < levels.length ? 'Nivelul următor' : 'Niveluri';
+  complete.showModal();
+}
+
+reviewComplete.addEventListener('click', showCompletion);
+byId('close-complete').addEventListener('click', () => complete.close());
 
 restartButton.addEventListener('click', () => {
+  complete.close();
   clearGesture();
   if (pieces().length) history.push(pieces());
   placedByLevel[levelIndex] = [];
   draw();
   tell('Tabla a fost resetată.');
   persist();
+  layout.scrollTop = 0;
+  board.focus({preventScroll: true});
 });
 
 nextButton.addEventListener('click', () => {
-  if (levelIndex + 1 >= levels.length) return;
+  complete.close();
+  if (levelIndex + 1 >= levels.length) {
+    levelPicker.focus();
+    openLevelPicker();
+    return;
+  }
   selectLevel(levelIndex + 1);
+  layout.scrollTop = 0;
   board.focus({preventScroll: true});
 });
 
@@ -455,11 +477,13 @@ for (const difficulty of new Set(levels.map(puzzle => puzzle.difficulty))) {
   difficultyMenu.append(option);
 }
 
-levelPicker.addEventListener('click', () => {
+function openLevelPicker() {
   difficultyMenu.value = level().difficulty;
   renderLevelPicker();
   picker.showModal();
-});
+}
+
+levelPicker.addEventListener('click', openLevelPicker);
 difficultyMenu.addEventListener('change', renderLevelPicker);
 byId('close-levels').addEventListener('click', () => picker.close());
 
@@ -493,10 +517,11 @@ window.Shikaku = {
     locked = value;
     if (value) {
       if (picker.open) picker.close();
+      if (complete.open) complete.close();
       clearGesture();
       draw();
     }
-    document.querySelector('.layout').inert = value;
+    layout.inert = value;
     document.querySelector('footer .tools').inert = value;
   }
 };
