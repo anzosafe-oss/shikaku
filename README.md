@@ -1,4 +1,4 @@
-# Shikaku v0.3.2
+# Shikaku v0.3.3
 
 Joc static pentru GitHub Pages. Pentru test local, servește folderul `dist` prin HTTP, de exemplu `python3 -m http.server 8000 --directory dist`.
 
@@ -10,4 +10,4 @@ Joc static pentru GitHub Pages. Pentru test local, servește folderul `dist` pri
 
 În modul invitat progresul rămâne în browser. Prima salvare a unui cont fără progres în cloud poate prelua tabla locală. Conturile cu progres existent își încarcă propria salvare.
 
-Pentru o versiune nouă, actualizează același număr în metadatele și resursele din `dist/index.html`, în cache-ul din `dist/sw.js` și în `dist/version.json`. În joc, trage în jos din afara tablei sau folosește butonul Actualizează.
+Pentru o versiune nouă, actualizează același număr în metadatele și resursele din `dist/index.html`, în cache-ul din `dist/sw.js` și în `dist/version.json`. Pe telefon, trage în jos din afara tablei pentru a verifica actualizările.

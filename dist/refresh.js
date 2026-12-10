@@ -2,7 +2,6 @@
 (() => {
   'use strict';
   const current = document.querySelector('meta[name="app-version"]').content;
-  const button = document.getElementById('refresh');
   const indicator = document.getElementById('refresh-status');
   const layout = document.querySelector('.layout');
   const threshold = 88;
@@ -60,7 +59,6 @@
   async function refresh() {
     if (refreshing || blocked()) return;
     refreshing = true;
-    button.disabled = true;
     show('Se verifică actualizările…');
     let navigating = false;
     try {
@@ -97,13 +95,11 @@
     } finally {
       if (!navigating) {
         refreshing = false;
-        button.disabled = false;
         hideTimer = setTimeout(hide, 3200);
       }
     }
   }
 
-  button.addEventListener('click', refresh);
   document.addEventListener('touchstart', event => {
     resetGesture();
     if (refreshing || blocked() || !atTop() || event.touches.length !== 1 ||

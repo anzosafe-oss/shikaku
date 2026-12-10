@@ -21,6 +21,20 @@ const palette = [
   ['#76dfd4','#24665f'], ['#ffcc7c','#785320'], ['#b2bfff','#404c86'],
   ['#ff9bb5','#804358'], ['#9de298','#37633e'], ['#88d0ff','#285c7e']
 ];
+const tutorials = [
+  {
+    title: 'Primii pași',
+    corners: [[0, 0], [2, 0]],
+    start: 'Numărul 3 din stânga cere trei căsuțe. Trage între colțurile marcate sau atinge-le pe rând.',
+    continue: 'Acoperă toată tabla. Fiecare dreptunghi trebuie să aibă un singur număr, egal cu numărul de căsuțe pe care le acoperă.'
+  },
+  {
+    title: 'Alege forma potrivită',
+    corners: [[0, 0], [1, 0]],
+    start: 'Pentru 2 din stânga sus, încearcă două căsuțe pe verticală. Folosește colțurile marcate.',
+    continue: 'Continuă fără să suprapui dreptunghiurile. Dacă vrei să ștergi o formă, atinge-o de două ori sau fă dublu click.'
+  }
+];
 let levelIndex = 0;
 let placedByLevel = levels.map(() => []);
 let solvedLevels = new Set();
@@ -162,6 +176,23 @@ function overlay(rect, className = '', invalid = false) {
   return piece;
 }
 
+function drawTutorial(done) {
+  const hint = tutorials[levelIndex];
+  const visible = Boolean(hint && !done);
+  const firstMove = visible && pieces().length === 0;
+  byId('tutorial').hidden = !visible;
+  if (visible) {
+    byId('tutorial-title').textContent = hint.title;
+    byId('tutorial-text').textContent = firstMove ? hint.start : hint.continue;
+  }
+  board.setAttribute('aria-describedby', visible ? 'tutorial-text message' : 'message');
+  if (hint) {
+    for (const [row, col] of hint.corners) {
+      cells[row * level().cols + col].classList.toggle('tutorial-corner', firstMove);
+    }
+  }
+}
+
 function draw(celebrate = false) {
   board.querySelectorAll('.piece').forEach(node => node.remove());
   preview = null;
@@ -174,6 +205,7 @@ function draw(celebrate = false) {
   board.classList.toggle('celebrate', done && celebrate);
   byId('counter').textContent = area + ' / ' + total;
   reviewComplete.hidden = !done;
+  drawTutorial(done);
   byId('level-count').textContent = solvedLevels.size + ' / ' + levels.length + ' rezolvate';
   updateCursor();
   return done;
@@ -458,7 +490,10 @@ function renderLevelPicker() {
     button.textContent = 'Nivelul ' + (i + 1);
     if (i === levelIndex) button.setAttribute('aria-current', 'true');
     const size = document.createElement('span');
-    size.textContent = puzzle.cols + ' × ' + puzzle.rows + (solvedLevels.has(i) ? ' · Rezolvat' : '');
+    const details = [puzzle.cols + ' × ' + puzzle.rows];
+    if (tutorials[i]) details.push('Ghidat');
+    if (solvedLevels.has(i)) details.push('Rezolvat');
+    size.textContent = details.join(' · ');
     button.append(size);
     button.addEventListener('click', () => {
       if (locked) return;

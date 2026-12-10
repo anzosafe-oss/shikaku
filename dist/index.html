@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101924">
-<meta name="app-version" content="0.3.2">
+<meta name="app-version" content="0.3.3">
 <title>Shikaku</title>
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon-180.png" sizes="180x180">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="touch.js?v=0.3.2"></script>
+<script src="touch.js?v=0.3.3"></script>
 <script defer src="vendor/supabase-2.86.0.min.js"></script>
-<script defer src="levels.js?v=0.3.2"></script>
-<script defer src="game.js?v=0.3.2"></script>
-<script defer src="cloud.js?v=0.3.2"></script>
-<script defer src="refresh.js?v=0.3.2"></script>
+<script defer src="levels.js?v=0.3.3"></script>
+<script defer src="game.js?v=0.3.3"></script>
+<script defer src="cloud.js?v=0.3.3"></script>
+<script defer src="refresh.js?v=0.3.3"></script>
 <style>
 :root {
   color-scheme: dark;
@@ -42,10 +42,8 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 h1, h2, p { margin: 0; }
 h1 { font-size: clamp(24px, 4vw, 36px); letter-spacing: -.045em; line-height: 1; }
 .version { color: var(--muted); font: 13px ui-monospace, monospace; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 22px; margin-top: 20px; align-items: start; }
-.play, .sidebar { background: var(--panel); border: 1px solid var(--line); border-radius: 19px; }
-.play { grid-column: 1; grid-row: 1; padding: clamp(12px, 3vw, 22px); }
-.sidebar { grid-column: 2; grid-row: 1; padding: 18px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.play { justify-self: center; width: min(100%, 660px); background: var(--panel); border: 1px solid var(--line); border-radius: 19px; padding: clamp(12px, 3vw, 22px); }
 .level-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; margin-bottom: 12px; }
 h2 { font-size: clamp(20px, 3vw, 27px); letter-spacing: -.03em; overflow-wrap: anywhere; }
 .level-meta { color: var(--muted); font-size: 14px; margin-top: 4px; }
@@ -96,7 +94,7 @@ h2 { font-size: clamp(20px, 3vw, 27px); letter-spacing: -.03em; overflow-wrap: a
 @media (prefers-reduced-motion: reduce) {
   .board.celebrate .piece, .board.celebrate .number { animation: none; }
 }
-.tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.tools { display: grid; }
 .control, .next { background: #22354a; border: 1px solid #42607a; border-radius: 10px; padding: 6px; font-size: 14px; }
 .control:hover, .level:hover { background: #29445a; }
 .control[aria-pressed="true"], .level[aria-current="true"] { border-color: var(--accent); color: var(--accent); }
@@ -107,18 +105,14 @@ h2 { font-size: clamp(20px, 3vw, 27px); letter-spacing: -.03em; overflow-wrap: a
 .levels { display: grid; gap: 8px; margin-top: 12px; }
 .level { border: 1px solid #3b5770; background: #1b2c3d; border-radius: 10px; text-align: left; padding: 8px 10px; font-size: 15px; }
 .level span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
-.guide { color: var(--muted); }
-.guide summary { cursor: pointer; color: var(--text); padding-block: 4px; }
-.guide p { margin-top: 8px; line-height: 1.5; font-size: 14px; }
+.tutorial { margin-bottom: 10px; padding: 8px 10px; border-inline-start: 2px solid var(--accent); border-radius: 6px; background: #212f3d; color: var(--text); font-size: 13px; line-height: 1.4; }
+.tutorial strong { display: block; color: var(--accent); margin-bottom: 2px; }
+.cell.tutorial-corner { background: #ffce8225; box-shadow: inset 0 0 0 2px var(--accent); }
 @media (max-width: 660px) {
   .shell { width: min(100% - 20px, 500px); }
-  .layout { grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
-  .sidebar { grid-column: 1; grid-row: 1; padding: 10px; }
-  .play { grid-row: 2; }
   .levels { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; gap: 5px; }
   .level { font-size: 13px; padding: 5px 6px; line-height: 1.2; }
   .level span { font-size: 12px; }
-  .guide { font-size: 14px; }
 }
 
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
@@ -146,7 +140,6 @@ footer { border-top: 1px solid var(--line); padding-top: 6px; }
 @media (max-width: 660px) {
   .shell { width: min(500px, calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)))); }
   .layout { padding-block: 7px; gap: 7px; }
-  .sidebar { padding: 7px; }
   .play { padding: 9px; }
   .level-head { margin-bottom: 7px; }
   .board { --side: min(100%, 410px, max(180px, calc((100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--cols) / var(--rows)))); }
@@ -187,13 +180,6 @@ footer { border-top: 1px solid var(--line); padding-top: 6px; }
     <button class="control" id="account" type="button" disabled>Conectare</button>
   </header>
   <main class="layout">
-    <aside class="sidebar" aria-labelledby="guide-title">
-      <details class="guide">
-        <summary id="guide-title">Cum se joacă</summary>
-        <p>Acoperă tabla cu dreptunghiuri. Fiecare conține un singur număr, egal cu aria lui. De exemplu, pentru 6 poți trasa 2 × 3. Dreptunghiurile nu se pot suprapune.</p>
-        <p>Trage între două colțuri sau atinge-le pe rând. Cu tastatura, mută cursorul cu săgețile și confirmă fiecare colț cu Enter. Pentru a șterge o formă, atinge sau apasă de două ori pe ea. Cu tastatura, folosește Delete pentru ștergere și Ctrl+Z (⌘Z pe Mac) pentru anulare.</p>
-      </details>
-    </aside>
     <section class="play" aria-labelledby="level-title">
       <div class="level-head">
         <div><h2 id="level-title"></h2><p class="level-meta" id="level-meta"></p></div>
@@ -201,6 +187,10 @@ footer { border-top: 1px solid var(--line); padding-top: 6px; }
           <strong id="counter"></strong><small>căsuțe acoperite</small>
           <button class="control" id="review-complete" type="button" aria-haspopup="dialog" hidden>Rezultat</button>
         </div>
+      </div>
+      <div class="tutorial" id="tutorial" hidden>
+        <strong id="tutorial-title"></strong>
+        <p id="tutorial-text"></p>
       </div>
       <div class="board" id="board" tabindex="0" role="group" aria-describedby="message"></div>
       <p class="message" id="message" role="status" aria-live="polite"></p>
@@ -211,10 +201,9 @@ footer { border-top: 1px solid var(--line); padding-top: 6px; }
       <button class="control" id="open-levels" type="button" aria-haspopup="dialog" aria-describedby="level-count">
         Niveluri <span id="level-count"></span>
       </button>
-      <button class="control" id="refresh" type="button">Actualizează</button>
     </div>
     <div class="footer-meta">
-      <span id="cloud-status">Salvare pe acest dispozitiv</span><span class="version">v0.3.2</span>
+      <span id="cloud-status">Salvare pe acest dispozitiv</span><span class="version">v0.3.3</span>
     </div>
   </footer>
 </div>

@@ -5,11 +5,10 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../dist/refresh.js'), 'utf8');
 
-function start({version = '0.3.1', advertised = version, ready = true, offline = false} = {}) {
+function start({version = '0.3.3', advertised = version, ready = true, offline = false} = {}) {
   const events = {};
   const indicator = {hidden: true, textContent: ''};
   const layout = {scrollTop: 0};
-  const button = {addEventListener: (type, handler) => { events[type] = handler; }};
   const requests = [];
   const navigations = [];
   let checkpoints = 0;
@@ -17,11 +16,11 @@ function start({version = '0.3.1', advertised = version, ready = true, offline =
   const doc = {
     hidden: false,
     baseURI: 'https://example.test/shikaku/',
-    getElementById: id => id === 'refresh' ? button : indicator,
+    getElementById: id => id === 'refresh-status' ? indicator : null,
     querySelector(selector) {
       if (selector === '.layout') return layout;
       if (selector === 'dialog[open]') return this.dialog;
-      return {content: '0.3.1'};
+      return {content: '0.3.3'};
     },
     addEventListener(type, handler) { events[type] = handler; }
   };
@@ -57,10 +56,14 @@ function start({version = '0.3.1', advertised = version, ready = true, offline =
     get syncs() { return syncs; }};
 }
 
+async function pullAndSettle(app) {
+  app.pull();
+  await new Promise(resolve => setImmediate(resolve));
+}
+
 (async () => {
   const current = start();
-  current.pull();
-  await new Promise(resolve => setImmediate(resolve));
+  await pullAndSettle(current);
   assert.equal(current.requests.length, 1);
   assert.equal(current.requests[0].pathname, '/shikaku/version.json');
   assert.ok(current.requests[0].searchParams.has('check'));
@@ -78,28 +81,28 @@ function start({version = '0.3.1', advertised = version, ready = true, offline =
   assert.equal(scrolled.requests.length, 0);
   const dialog = start();
   dialog.doc.dialog = {};
-  await dialog.events.click();
+  await pullAndSettle(dialog);
   assert.equal(dialog.requests.length, 0);
 
   const update = start({version: '0.4.0'});
-  await update.events.click();
+  await pullAndSettle(update);
   assert.equal(update.checkpoints, 1);
   assert.equal(update.navigations[0].pathname, '/shikaku/index.html');
   assert.equal(update.navigations[0].searchParams.get('update'), '0.4.0');
   assert.ok(update.navigations[0].searchParams.has('check'));
 
   const unavailable = start({offline: true});
-  await unavailable.events.click();
+  await pullAndSettle(unavailable);
   assert.match(unavailable.indicator.textContent, /Nu am putut verifica/);
-  const stale = start({version: '0.4.0', advertised: '0.3.1'});
-  await stale.events.click();
+  const stale = start({version: '0.4.0', advertised: '0.3.3'});
+  await pullAndSettle(stale);
   assert.equal(stale.navigations.length, 0);
   assert.equal(stale.checkpoints, 0);
   const older = start({version: '0.2.0'});
-  await older.events.click();
+  await pullAndSettle(older);
   assert.equal(older.navigations.length, 0);
   const busy = start({version: '0.4.0', ready: false});
-  await busy.events.click();
+  await pullAndSettle(busy);
   assert.equal(busy.checkpoints, 1);
   assert.equal(busy.navigations.length, 0);
   console.log('Refresh gesture, release verification, checkpoint and offline behavior passed.');
