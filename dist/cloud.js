@@ -6,7 +6,7 @@
   const client = window.supabase?.createClient(
     'https://caajrctjlxehhofuwhag.supabase.co',
     'sb_publishable_9MJ6QZaJ13nfuwYJyLZSmA_WAh0Rret',
-    {auth: {storageKey: 'shikaku-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false}}
+    {auth: {storageKey: 'ai-games-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false}}
   );
   if (!client) return;
 
@@ -228,7 +228,7 @@
   client.auth.onAuthStateChange((event, session) => {
     if (opening || event === 'INITIAL_SESSION') return;
     if (event === 'SIGNED_OUT' && account) setTimeout(() => openAccount(null), 0);
-    else if (event === 'SIGNED_IN' && session?.user?.id !== account?.user.id) {
+    else if (event === 'SIGNED_IN' && session?.user && session.user.id !== account?.user.id) {
       setTimeout(() => openAccount(session.user), 0);
     }
   });
